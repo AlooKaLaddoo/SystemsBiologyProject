@@ -155,7 +155,8 @@ def figure_2_population_dynamics(output_dir):
     print("  Panel F: Fitness landscape")
     ax6 = fig.add_subplot(gs[2, 2])
     
-    DD_range = np.logspace(-1, 3, 50)
+    # Use linear scale around optimal range for Gaussian-like curve
+    DD_range = np.linspace(0.1, 50, 100)
     yields = []
     
     for DD in DD_range:
@@ -164,7 +165,7 @@ def figure_2_population_dynamics(output_dir):
         final_density = np.sum(result.y[:, -1])
         yields.append(final_density)
     
-    ax6.semilogx(DD_range, yields, 'o-', linewidth=2, color='#984EA3', markersize=3)
+    ax6.plot(DD_range, yields, '-', linewidth=2.5, color='#984EA3')
     ax6.set_xlabel('DAPG concentration', fontweight='bold', fontsize=8)
     ax6.set_ylabel('Final yield', fontweight='bold', fontsize=8)
     ax6.set_title('F. Fitness Landscape', fontweight='bold', fontsize=9, loc='left')
@@ -175,8 +176,11 @@ def figure_2_population_dynamics(output_dir):
     
     # Highlight optimum
     opt_idx = np.argmax(yields)
-    ax6.axvline(DD_range[opt_idx], color='gray', linestyle='--', alpha=0.5, linewidth=1)
-    ax6.plot(DD_range[opt_idx], yields[opt_idx], '*', markersize=12, color='#E41A1C')
+    ax6.axvline(DD_range[opt_idx], color='gray', linestyle='--', alpha=0.5, linewidth=1.5)
+    ax6.plot(DD_range[opt_idx], yields[opt_idx], '*', markersize=15, color='#E41A1C', 
+            markeredgecolor='black', markeredgewidth=1)
+    ax6.text(DD_range[opt_idx], yields[opt_idx]*0.95, f'Opt.\n{DD_range[opt_idx]:.1f}',
+            ha='center', va='top', fontsize=7, fontweight='bold')
     
     # Save
     for ext in ['pdf', 'png']:
