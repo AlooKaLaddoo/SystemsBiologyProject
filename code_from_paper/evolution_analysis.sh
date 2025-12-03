@@ -1,5 +1,13 @@
 #!/bin/bash
-samtoolsloc=/root/miniconda3/bin/samtools
+
+# Auto-detect samtools location
+if command -v samtools &> /dev/null; then
+    samtoolsloc=$(which samtools)
+else
+    samtoolsloc=/root/miniconda3/bin/samtools
+fi
+
+echo "Using samtools at: $samtoolsloc"
 
 versions=(V1 V2)
 for version in ${versions[@]}; do

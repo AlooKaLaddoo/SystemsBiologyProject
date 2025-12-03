@@ -1,422 +1,346 @@
-# Computational-Only Roadmap (2-4 Hours)
+# Computational Roadmap: Reproducing Results from "A synthetic differentiation circuit in Escherichia coli for suppressing mutant takeover"
 
-Since you already have the code and just need to reproduce the computational analyses, here's a focused roadmap:
+## Overview
+This roadmap outlines the steps to reproduce the computational analyses from the paper, which includes:
+1. **Competition experiments analysis** - quantifying strain frequencies based on RBS sequences
+2. **Evolution experiments analysis** - identifying mutations in evolved populations
+3. **Mathematical modeling** - simulating the BDEC system (requires Mathematica alternative)
 
-## 🚀 Quick Start Without Mathematica
+---
 
-**Good news!** I've created a Python version of the Mathematica model for you (`model_example.py`). Here's the fastest path:
+## Prerequisites
 
+### System Requirements
+- Linux/Unix environment (bash shell)
+- At least 50GB free disk space for raw sequencing data
+- 8GB+ RAM recommended
+
+### Software Installation Required
+
+#### 1. Bioinformatics Tools
 ```bash
-# 1. Install Python dependencies (5 minutes)
-pip install numpy scipy matplotlib pandas openpyxl
+# Install Miniconda/Anaconda (if not already installed)
+# Then create a new environment:
+conda create -n bdec_analysis python=3.8
+conda activate bdec_analysis
 
-# 2. Run the Python model (5 minutes)
-python model_example.py
+# Install bioinformatics tools
+conda install -c bioconda minimap2 samtools seqkit biopython pysam nanosv
 
-# 3. You're done with mathematical modeling!
-# This generates Figure 2 equivalents and data files
+# Install additional Python packages
+pip install pandas numpy seaborn
 ```
 
-**What if you want the MATLAB models too?**
-- Install Octave (free MATLAB alternative): `sudo apt-get install octave`
-- Run: `octave model_scanning.m`
+#### 2. For Mathematical Modeling (Mathematica Alternatives)
+Since you don't have Mathematica, you have these options:
+- **Option A**: Use **Wolfram Engine (Free)** with Python wrapper
+- **Option B**: Reimplement the model in **Python** using scipy/numpy
+- **Option C**: Use **SageMath** to parse and run Mathematica notebooks
 
-## Quick Start Setup (15 minutes)
+**Recommended: Option B - Python reimplementation** (most flexible)
 
-### 1. Environment Setup
+---
+
+## Phase 1: Data Acquisition
+
+### Step 1.1: Download Raw Sequencing Data
 ```bash
+# Navigate to project directory
 cd /home/alookaladdoo/SystemsBiologyProject
 
-# Check what you have
-ls -la "Code used in sequence analysis and modeling, related to Figures 2, 3, 4, 5, S2, and S4 and STAR Methods"
+# Create directory for fastq files (if not exists)
+mkdir -p allfastqs
 
-# Install required dependencies
-# Python requirements:
-pip install numpy scipy matplotlib pandas biopython pysam
+# Download data from NCBI SRA (Accession: PRJNA1041632)
+# Install SRA toolkit if needed:
+conda install -c bioconda sra-tools
 
-# Check if you have:
-# - MATLAB or Octave (for model_scanning.m)
-# - Mathematica or Wolfram Engine (for model_example.nb)
-# - samtools, bcftools (for sequence analysis)
+# Download all runs from the project
+# You'll need to identify the specific SRR numbers from PRJNA1041632
+# Example command structure:
+# prefetch SRRXXXXXXX
+# fastq-dump --outdir allfastqs SRRXXXXXXX
 ```
 
-### 2. Read the README
+### Step 1.2: Verify Data Structure
+After downloading, verify you have:
+- Competition experiment fastqs: `competitionMinustrp*.fastq` and `competitionPlustrp*.fastq`
+- Evolution V1 fastqs: `evolutionV1*.fastq`
+- Evolution V2 fastqs: `evolutionV2*.fastq`
+
+---
+
+## Phase 2: Competition Experiments Analysis
+
+### Step 2.1: Understand the Analysis Pipeline
+The competition analysis:
+1. Aligns reads to reference plasmid genomes
+2. Extracts the variable RBS region from each read
+3. Matches RBS sequences to known strain variants
+4. Calculates frequency of each strain over time
+
+### Step 2.2: Prepare Reference Files
+The reference files are already in `code_from_paper/refs/`:
+- `library_plasmid_genome.fa` - reference plasmids for competition
+- `RBSregions.fa` - variable RBS sequences for strain identification
+
+### Step 2.3: Run Competition Analysis
 ```bash
-cat "Code used in sequence analysis and modeling, related to Figures 2, 3, 4, 5, S2, and S4 and STAR Methods/README.txt"
+cd code_from_paper
+
+# Make scripts executable
+chmod +x competition_analysis.sh create_alignment.sh countRBSes.py
+
+# Run analysis for both conditions (with/without tryptophan)
+./competition_analysis.sh
 ```
 
-## Phase 1: Mathematical Modeling (45-60 minutes)
+**Expected outputs**:
+- `competition/Minustrp_matchesbySAM.txt` - strain frequencies without tryptophan
+- `competition/Plustrp_matchesbySAM.txt` - strain frequencies with tryptophan
 
-### A. Run the Basic Model (Multiple Options)
+### Step 2.4: Visualize Results
+Create plots showing strain frequency dynamics over time (requires custom Python script).
 
-**Option 1: Wolfram Engine (Free)** ⭐ Recommended if you want exact reproduction
+---
+
+## Phase 3: Evolution Experiments Analysis
+
+### Step 3.1: Understand the Analysis Pipeline
+The evolution analysis:
+1. Aligns reads to reference plasmid genomes
+2. Calculates sequencing depth at resistance markers
+3. Calls structural variants and mutations using NanoSV
+4. Parses variants and associates them with experimental conditions
+
+### Step 3.2: Prepare Reference Files
+References are in `code_from_paper/refs/`:
+- `plasmidgenome_nocut.fa` - for V1 evolution experiments
+- `plasmidgenome_constitutive_nocut.fa` - for V2 evolution experiments
+
+### Step 3.3: Update NanoSV Path
+Edit `evolution_analysis.sh` to update the samtools path:
 ```bash
-# Install Wolfram Engine (free for non-production use)
+# Change this line based on your installation:
+samtoolsloc=/root/miniconda3/bin/samtools
+# To (check with: which samtools):
+samtoolsloc=$(which samtools)
+```
+
+### Step 3.4: Run Evolution Analysis
+```bash
+cd code_from_paper
+
+# Make scripts executable
+chmod +x evolution_analysis.sh getdepth.sh parsevcf.py
+
+# Run analysis
+./evolution_analysis.sh
+```
+
+**Expected outputs** (in `evolution/evolutionV1/` and `evolution/evolutionV2/`):
+- `depth.csv` - sequencing depth at resistance markers
+- `nanosv.vcf` - called variants
+- `vardata.csv` - variant annotations
+- `readdata.csv` - reads supporting each variant
+- `runinfo.csv` - experimental metadata
+
+### Step 3.5: Analyze Mutation Patterns
+- Filter variants by frequency and quality
+- Identify recurrent mutations across replicates
+- Correlate mutations with phenotypic changes
+
+---
+
+## Phase 4: Mathematical Modeling (WITHOUT Mathematica)
+
+### Step 4.1: Understand the Model
+The paper uses a mathematical model to simulate:
+- Cell growth dynamics
+- Differentiation between cell types
+- Competition between cooperators and cheaters
+- Parameter sensitivity analysis
+
+### Step 4.2: Option A - Inspect Mathematica Files
+```bash
+# The model files are:
+# - model_example.nb (example simulation)
+# - model_scanning.m (parameter scanning)
+
+# You can view these as text to understand the equations:
+cat code_from_paper/model_example.nb
+cat code_from_paper/model_scanning.m
+```
+
+### Step 4.3: Option B - Reimplement in Python
+Create a Python script to reimplement the ODE model:
+
+**Key components to implement**:
+1. **Differential equations** for:
+   - Undifferentiated cell density (U)
+   - Differentiated cell density (D)
+   - Cheater cell density (C)
+   - Nutrient concentration (N)
+
+2. **Parameters** to extract from the Mathematica files:
+   - Growth rates
+   - Differentiation rates
+   - Death rates
+   - Nutrient consumption rates
+   - Carrying capacities
+
+3. **Python tools to use**:
+   - `scipy.integrate.solve_ivp` for ODE solving
+   - `matplotlib` for plotting
+   - `numpy` for numerical operations
+
+**Example structure**:
+```python
+import numpy as np
+from scipy.integrate import solve_ivp
+import matplotlib.pyplot as plt
+
+def bdec_model(t, y, params):
+    U, D, C, N = y
+    # Define ODEs based on paper equations
+    dU_dt = ...
+    dD_dt = ...
+    dC_dt = ...
+    dN_dt = ...
+    return [dU_dt, dD_dt, dC_dt, dN_dt]
+
+# Solve and plot
+```
+
+### Step 4.4: Option C - Use Wolfram Engine (Free)
+```bash
+# Download Wolfram Engine (free for development)
 # Visit: https://www.wolfram.com/engine/
 
-# Run the notebook
-wolframscript -file "Code used in sequence analysis and modeling, related to Figures 2, 3, 4, 5, S2, and S4 and STAR Methods/model_example.nb"
+# Install wolframclient Python package
+pip install wolframclient
+
+# Run Mathematica code from Python
 ```
 
-**Option 2: Python Implementation** ⭐⭐ Best if no Mathematica/Wolfram
-```bash
-# I've created a Python version of the model for you!
-# Install dependencies
-pip install numpy scipy matplotlib pandas openpyxl
-
-# Run the Python model (already in your project)
-python model_example.py
-
-# This generates:
-# - model_output.pdf (Figure 2 equivalent)
-# - model_output.png
-# - ExampleDistribution.xlsx (data tables)
-```
-
-**Option 3: Original Mathematica**
-```bash
-# If you have Mathematica subscription
-# Open model_example.nb in Mathematica Desktop
-```
-
-**Key outputs to reproduce:**
-- Fitness vs differentiation rate curves
-- Optimal differentiation rate predictions
-- Parameter sensitivity analysis
-- Population distribution plots
-- Growth rate profiles
-
-### B. Parameter Scanning (MATLAB)
-```bash
-# If you don't have MATLAB, use Octave (free):
-sudo apt-get install octave  # on Linux
-brew install octave          # on macOS
-
-octave model_scanning.m
-
-# Or convert to Python if needed (similar to model_example.py)
-```
-
-**Expected outputs:**
-- Parameter space exploration
-- Identification of viable circuit parameter ranges
-- Supplementary Figure S2 data
-
-**Time: 45-60 min**
-
-## Phase 2: Competition Analysis (30-45 minutes)
-
-### Understanding the Pipeline
-```bash
-cd "Code used in sequence analysis and modeling, related to Figures 2, 3, 4, 5, S2, and S4 and STAR Methods"
-
-# Read the competition analysis script
-cat competition_analysis.sh
-```
-
-### Required Input Data
-You'll need:
-- Sequencing data from competition experiments (FASTQ/BAM files)
-- Reference genomes in `refs/` folder
-
-### Run Competition Analysis
-```bash
-# The script expects:
-# 1. Aligned sequencing reads
-# 2. Time series samples from competitions
-
-# If you have raw sequencing data:
-bash competition_analysis.sh [input_directory] [output_directory]
-
-# This will:
-# - Align reads to reference
-# - Count RBS variants
-# - Calculate population frequencies over time
-```
-
-### Analyze RBS Frequencies
-```bash
-# Count specific RBS sequences
-python countRBSes.py [aligned_bam_file] refs/RBSregions.fa
-
-# This generates:
-# - RBS variant frequencies
-# - Data for Figure 3 plots
-```
-
-**Time: 30-45 min**
-
-## Phase 3: Evolution Analysis (45-60 minutes)
-
-### Run Evolution Pipeline
-```bash
-# Analyze long-term evolution sequencing data
-bash evolution_analysis.sh [sample_directory] [output_directory]
-
-# This pipeline:
-# 1. Creates alignments (calls create_alignment.sh)
-# 2. Calculates coverage depth (calls getdepth.sh)
-# 3. Calls variants
-# 4. Parses VCF files (calls parsevcf.py)
-```
-
-### Individual Script Functions
-
-#### A. Create Alignments
-```bash
-bash create_alignment.sh [fastq_file] [reference] [output_bam]
-# Maps reads to reference genome
-```
-
-#### B. Get Coverage Depth
-```bash
-bash getdepth.sh [bam_file] [output_depth_file]
-# Calculates sequencing depth across genome
-# Important for detecting deletions/amplifications
-```
-
-#### C. Parse Variants
-```bash
-python parsevcf.py [vcf_file] [output_csv]
-
-# Extracts:
-# - SNPs in circuit components
-# - Indels
-# - Mutation frequencies over time
-# - Data for Figures 4 & 5
-```
-
-**Time: 45-60 min**
-
-## Phase 4: Generate Figures (30 minutes)
-
-### Create Analysis Scripts
-
-```python
-import pandas as pd
-import matplotlib.pyplot as plt
-import numpy as np
-
-# Load competition data
-def plot_competition_dynamics(rbs_counts_file):
-    """Generate Figure 3 style plots"""
-    df = pd.read_csv(rbs_counts_file)
-    
-    # Plot frequency over time
-    plt.figure(figsize=(10, 6))
-    for strain in df['strain'].unique():
-        strain_data = df[df['strain'] == strain]
-        plt.plot(strain_data['generation'], 
-                strain_data['frequency'], 
-                label=strain, marker='o')
-    
-    plt.xlabel('Generation')
-    plt.ylabel('Population Frequency')
-    plt.legend()
-    plt.title('Competition Dynamics')
-    plt.savefig('figure3_competition.pdf')
-    plt.show()
-
-def plot_mutation_landscape(vcf_parsed_file):
-    """Generate Figure 5 style mutation plots"""
-    df = pd.read_csv(vcf_parsed_file)
-    
-    # Group by genomic position
-    plt.figure(figsize=(12, 6))
-    plt.scatter(df['position'], df['frequency'], 
-                alpha=0.6, s=50)
-    plt.xlabel('Genomic Position')
-    plt.ylabel('Mutation Frequency')
-    plt.title('Mutation Landscape')
-    plt.savefig('figure5_mutations.pdf')
-    plt.show()
-
-if __name__ == "__main__":
-    # Run analyses
-    plot_competition_dynamics('competition_results.csv')
-    plot_mutation_landscape('evolution_variants.csv')
-```
-
-```python
-import pandas as pd
-import matplotlib.pyplot as plt
-import seaborn as sns
-
-def analyze_mutant_takeover(evolution_data):
-    """Analyze mutant frequency over time (Figure 4)"""
-    df = pd.read_csv(evolution_data)
-    
-    # Plot mutant frequency trajectories
-    fig, axes = plt.subplots(2, 2, figsize=(12, 10))
-    
-    # Panel A: Wild-type frequency
-    axes[0,0].plot(df['day'], df['wt_frequency'], 'b-', marker='o')
-    axes[0,0].set_xlabel('Day')
-    axes[0,0].set_ylabel('WT Frequency')
-    axes[0,0].set_title('Wild-type Dynamics')
-    
-    # Panel B: Mutant types
-    mutant_types = ['deletion', 'point_mutation', 'other']
-    for mut_type in mutant_types:
-        if mut_type in df.columns:
-            axes[0,1].plot(df['day'], df[mut_type], label=mut_type, marker='s')
-    axes[0,1].set_xlabel('Day')
-    axes[0,1].set_ylabel('Mutant Frequency')
-    axes[0,1].legend()
-    axes[0,1].set_title('Mutant Type Dynamics')
-    
-    # Panel C: Differentiation rate over time
-    axes[1,0].plot(df['day'], df['diff_rate'], 'g-', marker='^')
-    axes[1,0].set_xlabel('Day')
-    axes[1,0].set_ylabel('Differentiation Rate (%)')
-    axes[1,0].set_title('Differentiation Rate Evolution')
-    
-    # Panel D: Fitness landscape
-    axes[1,1].scatter(df['diff_rate'], df['fitness'], alpha=0.6)
-    axes[1,1].set_xlabel('Differentiation Rate (%)')
-    axes[1,1].set_ylabel('Relative Fitness')
-    axes[1,1].set_title('Fitness Landscape')
-    
-    plt.tight_layout()
-    plt.savefig('figure4_evolution.pdf')
-    plt.show()
-
-if __name__ == "__main__":
-    analyze_mutant_takeover('evolution_timeseries.csv')
-```
-
-**Time: 30 min**
-
-## Quick Execution Plan (If You Have Data)
-
-### Scenario 1: You Have Sequencing Data
-```bash
-# 1. Create project structure
-mkdir -p results/{competition,evolution,models,figures}
-
-# 2. Run competition analysis
-cd "Code used in sequence analysis and modeling, related to Figures 2, 3, 4, 5, S2, and S4 and STAR Methods"
-bash competition_analysis.sh ../allfastqs/competition results/competition/
-
-# 3. Run evolution analysis  
-bash evolution_analysis.sh ../allfastqs/evolution results/evolution/
-
-# 4. Generate plots
-python ../analyze_competition.py
-python ../analyze_evolution.py
-
-# 5. Run models
-# Open model_example.nb in Mathematica
-# OR run model_scanning.m in MATLAB/Octave
-```
-
-### Scenario 2: You Need to Simulate Data
-```bash
-# Use the mathematical models to generate synthetic data
-# Then analyze with the provided scripts
-```
-
-## Detailed Script Breakdown
-
-### 1. `countRBSes.py`
-**Purpose:** Count RBS variant frequencies from sequencing data
-**Input:** BAM file, RBS reference sequences
-**Output:** CSV with variant counts
-**Usage:**
-```bash
-python countRBSes.py aligned_reads.bam refs/RBSregions.fa > rbs_counts.csv
-```
-
-### 2. `parsevcf.py`
-**Purpose:** Extract and analyze variants from VCF files
-**Input:** VCF file from variant calling
-**Output:** Parsed mutation data
-**Usage:**
-```bash
-python parsevcf.py variants.vcf > parsed_mutations.csv
-```
-
-### 3. `getdepth.sh`
-**Purpose:** Calculate coverage depth across genome
-**Input:** BAM file
-**Output:** Depth statistics
-**Critical for:** Detecting large deletions in circuit
-
-### 4. `create_alignment.sh`
-**Purpose:** Align reads to reference genome
-**Likely uses:** BWA or similar aligner
-
-### 5. Model Files
-- `model_example.nb`: Interactive fitness calculations
-- `model_scanning.m`: Automated parameter exploration
-
-## Priority Order (if time-limited)
-
-### Hour 1: Models
-- Run mathematical models first
-- These don't require experimental data
-- Generate fitness landscapes
-
-### Hour 2: Understand Scripts
-- Read through each bash/python script
-- Understand input/output formats
-- Modify for your data structure if needed
-
-### Hour 3: Run Analyses
-- If you have data: run the pipelines
-- If no data: simulate data from models
-
-### Hour 4: Generate Figures
-- Create publication-quality plots
-- Compare with paper figures
-- Document any differences
-
-## Key Files to Focus On
-
-**Most Important:**
-1. `model_example.nb` - Core theoretical results
-2. `parsevcf.py` - Mutation analysis (Figure 5)
-3. `countRBSes.py` - Competition results (Figure 3)
-
-**Supporting:**
-4. `evolution_analysis.sh` - Main pipeline (Figure 4)
-5. `model_scanning.m` - Parameter exploration (Figure S2)
-
-## Expected Outputs
-
-By the end, you should have:
-- ✓ Fitness landscape plots (Figure 2)
-- ✓ Competition dynamics data (Figure 3)
-- ✓ Evolution trajectories (Figure 4)
-- ✓ Mutation frequency maps (Figure 5)
-- ✓ Parameter sensitivity analysis (Figure S2)
-
-## If You Get Stuck
-
-**Common issues:**
-1. **Missing sequencing data**: Focus on mathematical modeling only
-2. **Software dependencies**: Use Docker/conda for environment
-3. **File format issues**: Check reference genome format compatibility
-4. **Script errors**: Most scripts need input path modifications
-
-**Quick fixes:**
-```bash
-# Check script dependencies
-head -20 competition_analysis.sh  # See what tools it calls
-head -20 countRBSes.py  # Check Python imports
-
-# Test with small dataset first
-# Use reference sequences in refs/ folder for testing
-```
-
-## Timeline Summary
-
-| Phase | Task | Time | Output |
-|-------|------|------|--------|
-| 1 | Mathematical modeling | 45-60 min | Fitness landscapes, optimal parameters |
-| 2 | Competition analysis | 30-45 min | RBS frequencies, population dynamics |
-| 3 | Evolution analysis | 45-60 min | Mutation maps, variant frequencies |
-| 4 | Figure generation | 30 min | Publication-quality plots |
-| **Total** | **Complete computational reproduction** | **2.5-3.5 hours** | **All computational figures** |
-
-This computational roadmap should be achievable in 2-4 hours depending on whether you have actual sequencing data or are working with simulated/example data.
+---
+
+## Phase 5: Data Analysis and Visualization
+
+### Step 5.1: Create Analysis Scripts
+Develop Python scripts for:
+
+1. **Competition data analysis**:
+   - Plot strain frequency dynamics
+   - Calculate diversity indices
+   - Statistical comparisons between conditions
+
+2. **Evolution data analysis**:
+   - Mutation frequency plots
+   - Mutation spectrum analysis
+   - Correlation with resistance phenotypes
+
+3. **Model analysis**:
+   - Phase portraits
+   - Parameter sensitivity plots
+   - Comparison with experimental data
+
+### Step 5.2: Reproduce Paper Figures
+Identify which figures in the paper correspond to:
+- Competition experiments (likely showing strain dynamics)
+- Evolution experiments (showing mutation accumulation)
+- Model predictions (parameter scans, phase diagrams)
+
+---
+
+## Phase 6: Validation and Comparison
+
+### Step 6.1: Compare Your Results
+- Check if strain frequencies match paper figures
+- Verify mutation calls match reported variants
+- Ensure model predictions align with paper
+
+### Step 6.2: Troubleshooting Common Issues
+
+**Sequencing data processing**:
+- Ensure correct reference genome versions
+- Check read quality filtering parameters
+- Verify alignment parameters match paper methods
+
+**Variant calling**:
+- NanoSV parameters may need tuning
+- Coverage thresholds affect variant detection
+- Manual inspection of key variants recommended
+
+**Modeling**:
+- Parameter values must match paper exactly
+- Initial conditions affect steady-state behavior
+- Numerical solver settings can impact results
+
+---
+
+## Timeline Estimate
+
+| Phase | Estimated Time | Notes |
+|-------|---------------|-------|
+| Software installation | 2-4 hours | Depends on system |
+| Data download | 4-8 hours | Depends on connection |
+| Competition analysis | 1-2 hours | Per condition |
+| Evolution analysis | 2-4 hours | Per version |
+| Model reimplementation | 8-16 hours | If using Python |
+| Analysis & visualization | 4-8 hours | Custom scripts |
+| **Total** | **2-4 days** | Continuous work |
+
+---
+
+## Key Files to Generate
+
+### Competition Analysis Outputs
+- `competition/Minustrp_matchesbySAM.txt`
+- `competition/Plustrp_matchesbySAM.txt`
+
+### Evolution Analysis Outputs
+- `evolution/evolutionV1/depth.csv`
+- `evolution/evolutionV1/vardata.csv`
+- `evolution/evolutionV1/readdata.csv`
+- `evolution/evolutionV2/depth.csv`
+- `evolution/evolutionV2/vardata.csv`
+- `evolution/evolutionV2/readdata.csv`
+
+### Model Outputs
+- Parameter scan results
+- Phase diagrams
+- Time series plots
+- Comparison with experimental data
+
+---
+
+## Additional Resources
+
+### Understanding the Biology
+- BDEC: Binary Differentiation Enabling Cooperation
+- Uses arabinose-inducible differentiation
+- Differentiated cells produce public good (β-lactamase)
+- Cheaters benefit without differentiating
+
+### Key Paper Sections
+- **Competition experiments**: Figure 2-3
+- **Evolution experiments**: Figure 4-5
+- **Mathematical model**: Supplementary Information
+
+### Recommended Reading Order
+1. Main text for biological context
+2. Methods for experimental details
+3. Supplementary methods for analysis details
+4. Supplementary figures for additional data
+
+---
+
+## Next Steps
+
+1. **Start with data download** (longest step)
+2. **Run competition analysis first** (simpler, faster)
+3. **Then run evolution analysis** (more complex)
+4. **Model reimplementation last** (requires understanding results)
+
+Good luck with the reproduction! Feel free to create issues or checkpoints as you work through each phase.

@@ -1,0 +1,76 @@
+Using samtools at: /home/alookaladdoo/miniconda3/envs/bdec_analysis/bin/samtools
+processed files:  3 / 3 [======] ETA: 0s
+[1A[Jprocessed files:  3 / 3 [] ETA: 0s. done
+[1A[Jprocessed files:  3 / 3 [] ETA: 0s. done
+file                                                          format  type  num_seqs    sum_len  min_len   avg_len  max_len
+./refs/plasmidgenome_nocut.fa                                 FASTA   DNA          2     12,023    5,915   6,011.5    6,108
+../allfastqs/evolutionV1_transfer2_rep3.fastq                 FASTQ   DNA        144  1,811,431      302  12,579.4   48,550
+evolution/V1/evolutionV1_transfer2_rep3/filtered.reads.fastq  FASTQ   DNA        144  1,811,431      302  12,579.4   48,550
+[M::mm_idx_gen::0.001*2.10] collected minimizers
+[M::mm_idx_gen::0.002*2.30] sorted minimizers
+[M::main::0.002*2.29] loaded/built the index for 2 target sequence(s)
+[M::mm_mapopt_update::0.002*2.21] mid_occ = 10
+[M::mm_idx_stat] kmer size: 15; skip: 10; is_hpc: 0; #seq: 2
+[M::mm_idx_stat::0.002*2.15] distinct minimizers: 2156 (96.06% are singletons); average occurrences: 1.039; average spacing: 5.365; total length: 12023
+[M::worker_pipeline::0.181*2.74] mapped 144 sequences
+[M::main] Version: 2.28-r1209
+[M::main] CMD: minimap2 -ax map-ont --cs ./refs/plasmidgenome_nocut.fa evolution/V1/evolutionV1_transfer2_rep3/filtered.reads.fastq
+[M::main] Real time: 0.181 sec; CPU: 0.496 sec; Peak RSS: 0.021 GB
+processed files:  3 / 3 [======] ETA: 0s
+[1A[Jprocessed files:  3 / 3 [] ETA: 0s. done
+[1A[Jprocessed files:  3 / 3 [] ETA: 0s. done
+file                                                          format  type  num_seqs  sum_len  min_len   avg_len  max_len
+./refs/plasmidgenome_nocut.fa                                 FASTA   DNA          2   12,023    5,915   6,011.5    6,108
+../allfastqs/evolutionV1_transfer5_rep0.fastq                 FASTQ   DNA         50  654,073      330  13,081.5   29,319
+evolution/V1/evolutionV1_transfer5_rep0/filtered.reads.fastq  FASTQ   DNA         50  654,073      330  13,081.5   29,319
+[M::mm_idx_gen::0.001*2.52] collected minimizers
+[M::mm_idx_gen::0.002*2.65] sorted minimizers
+[M::main::0.002*2.65] loaded/built the index for 2 target sequence(s)
+[M::mm_mapopt_update::0.002*2.56] mid_occ = 10
+[M::mm_idx_stat] kmer size: 15; skip: 10; is_hpc: 0; #seq: 2
+[M::mm_idx_stat::0.002*2.49] distinct minimizers: 2156 (96.06% are singletons); average occurrences: 1.039; average spacing: 5.365; total length: 12023
+[M::worker_pipeline::0.073*2.69] mapped 50 sequences
+[M::main] Version: 2.28-r1209
+[M::main] CMD: minimap2 -ax map-ont --cs ./refs/plasmidgenome_nocut.fa evolution/V1/evolutionV1_transfer5_rep0/filtered.reads.fastq
+[M::main] Real time: 0.074 sec; CPU: 0.197 sec; Peak RSS: 0.015 GB
+processed files:  3 / 3 [======] ETA: 0s
+[1A[Jprocessed files:  3 / 3 [] ETA: 0s. done
+[1A[Jprocessed files:  3 / 3 [] ETA: 0s. done
+file                                                          format  type  num_seqs  sum_len  min_len  avg_len  max_len
+./refs/plasmidgenome_nocut.fa                                 FASTA   DNA          2   12,023    5,915  6,011.5    6,108
+../allfastqs/evolutionV1_transfer5_rep1.fastq                 FASTQ   DNA          7   26,537      339    3,791   18,229
+evolution/V1/evolutionV1_transfer5_rep1/filtered.reads.fastq  FASTQ   DNA          7   26,537      339    3,791   18,229
+[M::mm_idx_gen::0.001*2.39] collected minimizers
+[M::mm_idx_gen::0.001*2.51] sorted minimizers
+[M::main::0.001*2.50] loaded/built the index for 2 target sequence(s)
+[M::mm_mapopt_update::0.002*2.37] mid_occ = 10
+[M::mm_idx_stat] kmer size: 15; skip: 10; is_hpc: 0; #seq: 2
+[M::mm_idx_stat::0.002*2.31] distinct minimizers: 2156 (96.06% are singletons); average occurrences: 1.039; average spacing: 5.365; total length: 12023
+[M::worker_pipeline::0.021*1.12] mapped 7 sequences
+[M::main] Version: 2.28-r1209
+[M::main] CMD: minimap2 -ax map-ont --cs ./refs/plasmidgenome_nocut.fa evolution/V1/evolutionV1_transfer5_rep1/filtered.reads.fastq
+[M::main] Real time: 0.022 sec; CPU: 0.024 sec; Peak RSS: 0.011 GB
+Wed Dec  3 06:54:00 2025 Busy with calculating the coverage distribution...
+Wed Dec  3 06:54:00 2025 Busy with parsing bam file...
+Traceback (most recent call last):
+  File "/home/alookaladdoo/miniconda3/envs/bdec_analysis/bin/NanoSV", line 10, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/home/alookaladdoo/miniconda3/envs/bdec_analysis/lib/python3.11/site-packages/nanosv/NanoSV.py", line 73, in main
+    utils.create_vcf.print_vcf_header()
+  File "/home/alookaladdoo/miniconda3/envs/bdec_analysis/lib/python3.11/site-packages/nanosv/utils/../utils/create_vcf.py", line 29, in print_vcf_header
+    vcf_writer = py_vcf.Writer(NanoSV.opts_output, vcf)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/alookaladdoo/miniconda3/envs/bdec_analysis/lib/python3.11/site-packages/vcf/parser.py", line 642, in __init__
+    self.writer = csv.writer(stream, delimiter="\t",
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: "quotechar" must be a 1-character string
+Traceback (most recent call last):
+  File "/home/alookaladdoo/SystemsBiologyProject/code_from_paper/parsevcf.py", line 8, in <module>
+    vcf = pysam.VariantFile(sys.argv[1])
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "pysam/libcbcf.pyx", line 4115, in pysam.libcbcf.VariantFile.__init__
+  File "pysam/libcbcf.pyx", line 4345, in pysam.libcbcf.VariantFile.open
+ValueError: invalid file `b'evolution/evolutionV1/nanosv.vcf'` (mode=`b'r'`) - is it VCF/BCF format?
+ls: cannot access '../allfastqs/evolutionV2*.fastq': No such file or directory
+ls: cannot access 'evolution/V2/*/coverage.tsv': No such file or directory
